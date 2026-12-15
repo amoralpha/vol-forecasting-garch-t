@@ -59,17 +59,17 @@ Implementation notes: used `gammaln` to avoid overflow for large $\nu$. Invalid 
 
 ## Nifty fit
 
-$T = 4161$ percent log returns, 2010-01-05 to 2026-12-14, demeaned.
+$T = 4162$ percent log returns, 2010-01-05 to 2026-12-15, demeaned.
 
 | Param | Scratch | arch |
 |---|---:|---:|
-| $\omega$ | 0.020178 | 0.020192 |
-| $\alpha$ | 0.075224 | 0.075233 |
-| $\beta$ | 0.904737 | 0.904710 |
-| $\nu$ | 7.488695 | 7.489094 |
-| NLL | 5474.271 | 5474.252 |
+| $\omega$ | 0.020215 | 0.020229 |
+| $\alpha$ | 0.075269 | 0.075278 |
+| $\beta$ | 0.904634 | 0.904608 |
+| $\nu$ | 7.486627 | 7.487074 |
+| NLL | 5475.176 | 5475.157 |
 
-$\alpha+\beta \approx 0.980$, unconditional variance $\approx 1.01\ (\%^2)$, annualized vol $\approx 16\%$, kurtosis $\approx 4.72$.
+$\alpha + \beta \approx 0.980$, unconditional variance $\approx 1.01$ (% squared), annualized vol $\approx 16\%$, kurtosis $\approx 4.72$.
 
 ## Run
 
