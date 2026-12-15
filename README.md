@@ -1,6 +1,6 @@
 # vol-forecasting-garch-t
 
-GARCH(1,1) with standardized Student-$t$ innovations from scratch, checked against `arch` on Nifty 50 returns.
+GARCH(1,1) with standardized Student-t innovations from scratch, checked against `arch` on Nifty 50 returns.
 
 ## Model
 
@@ -8,7 +8,7 @@ $$
 r_t = \sigma_t z_t, \qquad \sigma_t^2 = \omega + \alpha r_{t-1}^2 + \beta \sigma_{t-1}^2
 $$
 
-where $z_t$ is i.i.d. standardized Student-$t$ (mean $0$, variance $1$, $\nu > 2$). Params: $(\omega, \alpha, \beta, \nu)$.
+where $z_t$ is i.i.d. standardized Student-t (mean $0$, variance $1$, $\nu > 2$). Params: $(\omega, \alpha, \beta, \nu)$.
 
 ## Density and NLL
 
@@ -28,17 +28,15 @@ $$
 NLL (conditional on initial $\sigma_1^2$):
 
 $$
-\text{NLL} = -T\left[\ln\Gamma\left(\frac{\nu+1}{2}\right) - \ln\Gamma\left(\frac{\nu}{2}\right) - \frac{1}{2}\ln\big(\pi(\nu-2)\big)\right]
-+ \frac{1}{2}\sum_{t=1}^{T}\ln\sigma_t^2
-+ \frac{\nu+1}{2}\sum_{t=1}^{T}\ln\left(1 + \frac{r_t^2}{(\nu-2)\sigma_t^2}\right).
+\text{NLL} = -T\left[\ln\Gamma\left(\frac{\nu+1}{2}\right) - \ln\Gamma\left(\frac{\nu}{2}\right) - \frac{1}{2}\ln\big(\pi(\nu-2)\big)\right] + \frac{1}{2}\sum_{t=1}^{T}\ln\sigma_t^2 + \frac{\nu+1}{2}\sum_{t=1}^{T}\ln\left(1 + \frac{r_t^2}{(\nu-2)\sigma_t^2}\right).
 $$
 
 Constraints:
 
 - $\omega > 0$, $\alpha \ge 0$, $\beta \ge 0$
-- $\alpha + \beta < 1$ (covariance stationarity, unconditional variance $= \omega/(1-\alpha-\beta)$)
+- $\alpha + \beta < 1$ (covariance stationarity, unconditional variance is $\omega/(1-\alpha-\beta)$)
 - $\nu > 2$ (finite variance, needed for standardization)
-- $\nu > 4$ gives finite kurtosis $= 3 + 6/(\nu-4)$. As $\nu \to \infty$, standardized $t \to N(0,1)$.
+- $\nu > 4$ gives finite kurtosis $3 + 6/(\nu-4)$. As $\nu \to \infty$, standardized $t \to N(0,1)$.
 
 Initial variance: sample variance used. Effect decays like $\beta^{t-1}$, so small for long samples.
 
