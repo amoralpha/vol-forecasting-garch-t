@@ -1,0 +1,13 @@
+Running check_density...
+  scipy nll: 7928.111875, our nll: 7928.111875, diff: 0.00e+00
+  PASSED
+Running check_gaussian_limit...
+  Gaussian nll: 2856.508481, t (nu=1e5) nll: 2856.506878, diff: 1.60e-03
+  PASSED
+Running check_recovery with 20 seeds...
+  True params:    [0.05 0.08 0.9  7.  ]
+  Mean estimates: [0.4643181  0.14044264 0.85955661 7.47827765]
+  Std estimates:  [0.93222264 0.05244462 0.05244462 1.18225496]
+  Successful fits: 20/20
+
+All checks completed.

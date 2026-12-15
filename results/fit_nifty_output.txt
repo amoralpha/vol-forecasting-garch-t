@@ -1,0 +1,18 @@
+Fitting t-GARCH(1,1) on NIFTY returns...
+Params (omega, alpha, beta, nu): [0.02021546 0.075269   0.90463437 7.48662749]
+NLL: 5475.176188553036
+Success: True
+Message: Optimization terminated successfully
+
+Fitting with arch package for comparison...
+Optimization terminated successfully    (Exit mode 0)
+            Current function value: 5475.15691586263
+            Iterations: 11
+            Function evaluations: 65
+            Gradient evaluations: 11
+arch params: omega       0.020229
+alpha[1]    0.075278
+beta[1]     0.904608
+nu          7.487074
+Name: params, dtype: float64
+arch loglikelihood: -5475.15691586263

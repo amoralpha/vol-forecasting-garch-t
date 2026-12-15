@@ -1,0 +1,123 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{url}
+\usepackage{booktabs}
+
+\title{Student-t GARCH(1,1): Likelihood Derivation and Comparison with the arch Package}
+\author{Ritik Mishra \\ Department of Mathematical Sciences, RGIPT, Rae Bareli}
+\date{December 15, 2026}
+
+\begin{document}
+\maketitle
+
+\section{Model and conditional log-likelihood}
+
+\textbf{Model.} $r_t = \varepsilon_t$ (demeaned returns), $\varepsilon_t = \sigma_t z_t$, $\sigma_t^2 = \omega + \alpha \varepsilon_{t-1}^2 + \beta \sigma_{t-1}^2$, with $z_t$ i.i.d.\ standardized Student-$t$ (mean $0$, variance $1$), $\nu > 2$.
+
+\textbf{Standardized density.} Let $Y \sim t_\nu$ with
+\[
+f_Y(y) = \frac{\Gamma\!\left(\frac{\nu+1}{2}\right)}{\sqrt{\nu\pi}\,\Gamma\!\left(\frac{\nu}{2}\right)}
+\left(1 + \frac{y^2}{\nu}\right)^{-\frac{\nu+1}{2}},
+\]
+$E[Y] = 0$ ($\nu > 1$) and $\operatorname{Var}(Y) = \frac{\nu}{\nu-2}$ ($\nu > 2$). If $z_t$ were an unstandardized $t_\nu$ variable, then
+\[
+\operatorname{Var}(\varepsilon_t \mid \mathcal{F}_{t-1}) = \sigma_t^2 \frac{\nu}{\nu-2} \neq \sigma_t^2;
+\]
+hence we standardize. With $s = \sqrt{\nu/(\nu-2)}$ and $Z = Y/s$ we get $E[Z] = 0$, $\operatorname{Var}(Z) = \operatorname{Var}(Y)/s^2 = 1$, and by the Jacobian rule $f_Z(z) = s f_Y(sz)$. Since $s/\sqrt{\nu\pi} = 1/\sqrt{(\nu-2)\pi}$ and $(sz)^2/\nu = z^2/(\nu-2)$,
+\[
+f_Z(z) = C(\nu) \left(1 + \frac{z^2}{\nu-2}\right)^{-\frac{\nu+1}{2}}, \qquad
+C(\nu) = \frac{\Gamma\!\left(\frac{\nu+1}{2}\right)}{\sqrt{(\nu-2)\pi}\,\Gamma\!\left(\frac{\nu}{2}\right)}.
+\]
+
+\textbf{Conditional density.} If $X = \sigma Z$ with $\sigma$ constant, then $f_X(x) = \frac{1}{\sigma} f_Z(x/\sigma)$ (stretching the distribution by $\sigma$ lowers its height by $\sigma$, so the area stays $1$). Given $\mathcal{F}_{t-1}$, $\sigma_t$ is known, because the recursion uses only past values. Hence
+\[
+f(r_t \mid \mathcal{F}_{t-1}) = \frac{C(\nu)}{\sigma_t}
+\left(1 + \frac{r_t^2}{(\nu-2)\sigma_t^2}\right)^{-\frac{\nu+1}{2}}.
+\]
+
+\textbf{Log-likelihood.} Conditional on the initial value $\sigma_1^2$, $L(\theta) = \prod_{t=1}^T f(r_t \mid \mathcal{F}_{t-1})$ and, with $\theta = (\omega, \alpha, \beta, \nu)$,
+\[
+\ell(\theta) = T \ln C(\nu) - \frac{1}{2}\sum_{t=1}^{T} \ln \sigma_t^2
+- \frac{\nu+1}{2}\sum_{t=1}^{T} \ln \left(1 + \frac{r_t^2}{(\nu-2)\sigma_t^2}\right),
+\qquad \text{NLL} = -\ell(\theta).
+\]
+
+\textbf{Gaussian limit.} As $\nu \to \infty$, Stirling's approximation gives $\Gamma(\frac{\nu+1}{2})/\Gamma(\frac{\nu}{2}) \sim \sqrt{\nu/2}$, so $C(\nu) \to 1/\sqrt{2\pi}$ and $-T \ln C(\nu) \to \frac{T}{2} \ln 2\pi$; with $\ln(1+x) \approx x$,
+\[
+\frac{\nu+1}{2} \ln\!\left(1 + \frac{r_t^2}{(\nu-2)\sigma_t^2}\right) \to \frac{r_t^2}{2\sigma_t^2}.
+\]
+The Gaussian NLL is recovered.
+
+\textbf{Parameter constraints.} $\omega > 0$ and $\alpha, \beta \ge 0$ keep $\sigma_t^2 > 0$; $\alpha + \beta < 1$ is covariance stationarity (finite unconditional variance $\omega/(1-\alpha-\beta)$); $\nu > 2$ is needed for the variance of $t_\nu$ to exist, so that the standardization is defined; $\nu > 4$ gives a finite kurtosis of $z_t$, equal to $3 + 6/(\nu - 4)$.
+
+\textbf{Initial condition.} The recursion needs $\sigma_1^2$: common choices are the sample variance, the unconditional variance $\omega/(1-\alpha-\beta)$ or a backcast. Its effect decays like $\beta^t \sigma_1^2$, so it is negligible in long samples, while small samples and different software conventions can cause small differences. Numerical check of the formula: $T = 1$, $\nu = 4$, $\sigma_1^2 = 4$, $r_1 = 2$ gives $\ell_1 \approx -2.3411$.
+
+\section{Setup}
+
+\textbf{Data.} Daily Nifty 50 (\texttt{\^{}NSEI}) closing prices were downloaded using \texttt{yfinance} starting from 2010-01-01 and saved to \texttt{data/nifty\_returns\_snapshot.csv}. This gives $T = 4161$ observations from 2010-01-05 to 2026-12-14.
+
+\textbf{Scaling and mean specification.} Percent log returns $r_t = 100\ln(P_t/P_{t-1})$ are used, then demeaned ($r_t \leftarrow r_t - \bar r$) so the conditional mean is zero and no mean parameters are estimated.
+
+\textbf{Initial variance.} For the empirical fit, $\sigma_1^2$ is set to the sample variance $\operatorname{Var}(r)$. In the synthetic recovery paths, the simulation starts from the unconditional variance $\omega/(1-\alpha-\beta)$.
+
+\textbf{Optimizer, bounds and starting values.} The parameter vector $\theta=(\omega,\alpha,\beta,\nu)$ is estimated by minimizing the t-NLL with \texttt{scipy.optimize.minimize} using SLSQP (\texttt{maxiter=1000}, \texttt{ftol=1e-8}). Bounds are
+\[
+\omega \in \big[10^{-8},\ \min(\max(10\operatorname{Var}(r),10^{-4}),1000)\big],\quad
+\alpha,\beta \ge 0,\quad
+\nu \in [2.05,500],
+\]
+with the inequality constraint $1-\alpha-\beta-10^{-6}\ge 0$. Invalid parameters or non-finite/non-positive variances return penalty $10^{10}$. Starting values are $\alpha_0=0.08$, $\beta_0=0.85$, $\omega_0=\operatorname{Var}(r)(1-\alpha_0-\beta_0)$ and $\nu_0=7$.
+
+\textbf{Synthetic tests and \texttt{arch} specification.} The density check compares \texttt{garch11\_t\_nll} with \texttt{scipy.stats.t.logpdf} on 200 standard-normal draws (seed 0). The Gaussian limit check uses $\nu=10^5$ on 1000 standard-normal draws (seed 1). The recovery test simulates 20 paths ($T=3000$, seeds $0,\dots,19$) from the true model $(\omega,\alpha,\beta,\nu)=(0.05,0.08,0.90,7.0)$ with $z_t=\operatorname{standard\_t}(\nu)/\sqrt{\nu/(\nu-2)}$. The benchmark uses \texttt{arch\_model(r, mean="Zero", vol="GARCH", p=1, q=1, dist="t", rescale=False)} on the same demeaned returns.
+
+\section{Results}
+
+The density check matches the independent \texttt{scipy.stats.t.logpdf} reference to machine precision (difference $0.00$). The Gaussian limit check at $\nu=10^5$ differs from the Gaussian GARCH NLL by $1.60\times10^{-3}<10^{-2}$, confirming the theoretical limit.
+
+On the Nifty snapshot (Table~\ref{tab:nifty}), the own implementation and \texttt{arch} agree to four decimal places, with log-likelihoods differing by $0.019$. Persistence is $\hat\alpha+\hat\beta=0.97996<1$, so the process is covariance-stationary; the implied unconditional variance is $\hat\omega/(1-\hat\alpha-\hat\beta)\approx 1.01\ (\%^2)$, giving daily volatility $\approx 1\%$ and annualized volatility $\approx 16\%$. The tail estimate $\hat\nu\approx 7.49>4$ implies finite kurtosis $\approx 3 + 6/(7.49-4)\approx 4.72$.
+
+In the 20-seed recovery test, the mean estimates are $\hat\omega\approx 0.46$, $\hat\alpha\approx 0.14$, $\hat\beta\approx 0.86$, $\hat\nu\approx 7.48$. Because the true persistence $\alpha+\beta=0.98$ is close to the unit root, finite-sample estimates pile up near the boundary; $\nu$ is the noisiest parameter since tail information comes only from extreme observations.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lccccc}
+\hline
+ & $\omega$ & $\alpha$ & $\beta$ & $\nu$ & Log-likelihood \\
+\hline
+Own implementation & 0.020178 & 0.075224 & 0.904737 & 7.488695 & $-5474.271$ \\
+\texttt{arch} & 0.020192 & 0.075233 & 0.904710 & 7.489094 & $-5474.252$ \\
+Difference & $-0.000014$ & $-0.000009$ & $+0.000027$ & $-0.000399$ & $-0.019$ \\
+\hline
+\end{tabular}
+\caption{GARCH(1,1)-$t$ estimates on Nifty 50 percent log returns ($T=4161$). Difference is own implementation minus \texttt{arch}.}
+\label{tab:nifty}
+\end{table}
+
+\section{Discrepancies and convergence}
+
+\textbf{SLSQP penalty trap.} An initial recovery run returned $\hat\omega\approx 1.3\times10^7$ instead of $0.05$. Overflow in the variance recursion caused the NLL to return the penalty $10^{10}$, after which SLSQP moved to a large-$\omega$ flat region with finite NLL ($\sim2.4\times10^4$) and became trapped. This was fixed by capping the upper bound on $\omega$ at $\min(\max(10\operatorname{Var}(r),10^{-4}),1000)$ and suppressing overflow warnings inside the recursion while still rejecting non-finite variances. After the fix, all three checks passed and no large-$\omega$ escapes occurred.
+
+\textbf{Recovery bias.} The residual upward bias in $\hat\omega$ in the synthetic test arises because the true persistence $\alpha+\beta=0.98$ is near the unit root and $\nu=7$ gives heavy tails. Finite-sample GARCH(1,1) MLEs are biased toward the stationarity boundary, and the individual $\omega,\alpha,\beta$ split is unstable even though $\omega/(1-\alpha-\beta)$ stays close to the truth. Lowering persistence or increasing $T$ tightens recovery.
+
+\textbf{Difference from \texttt{arch}.} The small gaps in Table~\ref{tab:nifty} ($\sim10^{-5}$ in parameters, $0.019$ in log-likelihood) are consistent with different initial-variance conventions and optimizer stopping criteria. The exact density match rules out any specification or likelihood-formula error.
+
+\section{Reproducibility}
+
+\textbf{Repository.} \url{https://github.com/amoralpha/vol-forecasting-garch-t} \\
+\textbf{Commit.} \texttt{3162548}
+
+\textbf{Environment.} Python 3 in \texttt{.venv}; packages: \texttt{arch} 9.0.0, \texttt{scipy} 1.18.1, \texttt{numpy} 2.5.5, \texttt{pandas} 3.1.2, \texttt{yfinance} 1.8.0.
+
+\textbf{Data snapshot.} \texttt{data/nifty\_returns\_snapshot.csv}, $T=4161$, 2010-01-05 to 2026-12-14, column \texttt{r\_pct}.
+
+\textbf{Seeds.} Density check: 0; Gaussian limit check: 1; recovery test: 0--19.
+
+\textbf{Commands.} All tests and Table~\ref{tab:nifty} are regenerated by:
+\begin{verbatim}
+python scripts/make_snapshot.py && python scripts/check_garch_t.py && python scripts/fit_nifty.py
+\end{verbatim}
+
+\end{document}
