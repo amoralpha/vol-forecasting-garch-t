@@ -6,8 +6,8 @@ Running check_gaussian_limit...
   PASSED
 Running check_recovery with 20 seeds...
   True params:    [0.05 0.08 0.9  7.  ]
-  Mean estimates: [0.4643181  0.14044264 0.85955661 7.47827765]
-  Std estimates:  [0.93222264 0.05244462 0.05244462 1.18225496]
+  Mean estimates: [0.05665498 0.08494024 0.89296041 7.00763848]
+  Std estimates:  [0.01451735 0.01243736 0.01324296 1.2244974 ]
   Successful fits: 20/20
 
 All checks completed.

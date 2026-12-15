@@ -54,7 +54,7 @@ def check_recovery(nseeds=20):
     for seed in range(nseeds):
         np.random.seed(seed)
         nu = true_params[3]
-        z = np.random.standard_t(nu, n)
+        z = np.random.standard_t(nu, n) / np.sqrt(nu / (nu - 2))
         eps = np.zeros(n)
         sigma2 = np.zeros(n)
         sigma2[0] = true_params[0] / (1 - true_params[1] - true_params[2])

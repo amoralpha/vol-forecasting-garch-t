@@ -1,0 +1,11 @@
+experiment,omega,alpha,beta,nu,NLL,loglik,notes
+my_fit,0.02021546293027748,0.07526900133471622,0.9046343697678169,7.486627492411968,5475.176188553036,,sigma2_init=sample_var
+arch_default,0.020228646382352885,0.07527806630151126,0.9046076426702231,7.487074118989318,5475.15691586263,-5475.15691586263,default backcast (EWMA)
+arch_backcast_var,0.02022001817349385,0.07525923956162937,0.904631137427931,7.487593258428452,5475.175023575539,-5475.175023575539,backcast=sample_var
+my_nll_at_arch_params,,,5475.176193446816,-5475.15691586263,cross-eval (sigma2_init=sample_var)
+arch_ll_at_my_params,,,-5475.156920172387,5475.176188553036,cross-eval (arch fix)
+arch_backcast_val,1.0553524485908747,,,,,EWMA backcast used by arch
+sample_variance,1.0788397077611593,,,,,sample variance used by my fit
+max_diff_arch_convention,3.552713678800501e-15,,,,,my sigma2 with arch's sigma2[0] convention
+max_diff_backcast_var,0.024486279076281425,,,,,my sigma2 with sigma2[0]=var_eps
+max_diff_sample_var,0.024486279076281425,,,,,my sigma2 with sigma2[0]=sample_var
