@@ -1,0 +1,3 @@
+name,value,type
+sample_variance,1.0788397077611593,fixed_own_init
+arch_ewma_backcast,1.0553524485908747,parameter_dependent_backcast

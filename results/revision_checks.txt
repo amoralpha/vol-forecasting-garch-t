@@ -1,5 +1,5 @@
-Revision reproducibility checks (read-only audit fixes applied; no commit/push)
-Date: 2026-12-17 (local run)
+Revision reproducibility checks (applied in code/results commit bcf6700)
+Date: 2026-12-17
 
 Reconciled settings
 - Optimizer (own fit): scipy.optimize.minimize, method="SLSQP", options={"maxiter": 1000, "ftol": 1e-8, "disp": False}, bounds omega in [1e-8, min(max(10*Var(r),1e-4),1000)], alpha>=0, beta>=0, nu in [2.05,500], inequality constraint 1-alpha-beta-1e-6 >= 0.
@@ -25,6 +25,7 @@ Outputs (actual run)
 - Gaussian limit: n=1000, seed=1, standard_normal, nu=1e5; Gaussian nll=1425.351893, t nll=1425.351173, diff=7.19e-04 (PASS, <1e-2).
 - Recovery (20/20 successful, demeaned before fit): true [0.05,0.08,0.90,7.0]; mean [0.05663023,0.08486158,0.8930417,7.00618043]; std [0.01460708,0.01241453,0.01333199,1.22689866]; boundary hits (alpha+beta>=0.999 or omega>=999 or nu<=2.06 or nu>=499)=0/20.
 - Nifty fit (T=4162, 2010-01-05..2026-12-15, demeaned): own [omega,alpha,beta,nu]=[0.02021546,0.07526900,0.90463437,7.48662749], NLL=5475.176188553036, success=True, alpha+beta=0.97990337 < 1, nu=7.48662749 > 2. arch default [0.020229,0.075278,0.904608,7.487074], loglik=-5475.15691586263 (NLL=5475.15691586263), converged.
+- Initialization diffs (extra_checks.py): max|own sigma2(arch convention omega+(alpha+beta)*b) - arch default conditional_variance|=3.552714e-15; max|own sigma2(fixed Var(r)) - arch default conditional_variance|=2.448628e-02; max|own sigma2(fixed Var(r)) - arch(backcast=Var(r)) conditional_variance|=3.694942e-03.
 
 Explicit note
 - Recovery results are finite-sample parameter recovery only (20 simulated paths, T=3000). They do not establish general estimator consistency or forecasting performance.

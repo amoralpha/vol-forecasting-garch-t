@@ -264,30 +264,30 @@ print(f"  Max |my_sigma2(arch_convention) - arch_cond_var|: {max_diff_arch:.6e}"
 my_nll_arch_conv = garch11_t_nll(arch_default_params, eps, sigma2_init=arch_sigma2_0)
 print(f"  My NLL(arch convention) - arch loglik: {my_nll_arch_conv + res_default.loglikelihood:.6e}")
 
-# Rebuild with sample variance convention (my default)
+# Rebuild with sample variance convention (my default) vs arch default fit
 my_sigma2_sample = garch11_variance(my_params[:3], eps, sigma2_init=var_eps)
 max_diff_sample = np.max(np.abs(my_sigma2_sample - arch_cond_var))
-print(f"  Max |my_sigma2(sample var) - arch_cond_var|: {max_diff_sample:.6e}")
+print(f"  Max |my_sigma2(sample var) - arch_cond_var(default fit)|: {max_diff_sample:.6e}")
 
 my_nll_sample = garch11_t_nll(my_params, eps, sigma2_init=var_eps)
 print(f"  My NLL(sample var) - my NLL: {my_nll_sample - my_nll:.6e}")
 
-# Also test with backcast=var_eps (what we passed to fit)
-arch_sigma2_backcast = garch11_variance(arch_default_params[:3], eps, sigma2_init=var_eps)
-max_diff_backcast = np.max(np.abs(arch_sigma2_backcast - arch_cond_var))
-print(f"  Max |my_sigma2(backcast=var_eps) - arch_cond_var|: {max_diff_backcast:.6e}")
+# Compare own fixed sample-variance init to arch fit that also used backcast=Var(r).
+arch_backcast_cond_var = res_backcast.conditional_volatility ** 2
+max_diff_backcast = np.max(np.abs(my_sigma2_sample - arch_backcast_cond_var))
+print(f"  Max |my_sigma2(sample var) - arch_cond_var(backcast=Var(r) fit)|: {max_diff_backcast:.6e}")
 
 # Save B1-B4 compact table (clean columns: NLL positive, loglik = -NLL)
 own_note = (
-    f"own fit uses fixed sigma2_init = sample variance Var(r) = {var_eps:.7f} "
-    f"(computed from demeaned data only; independent of omega,alpha,beta)"
+    f"own fit uses fixed sigma2_init=sample variance Var(r)={var_eps:.7f} "
+    f"(demeaned data only; independent of omega,alpha,beta)"
 )
 arch_default_note = (
-    f"arch default uses parameter-dependent sigma_1^2 = omega + (alpha+beta)*b with "
-    f"EWMA backcast b = {arch_backcast_val:.7f} (first 75 obs, decay 0.94)"
+    f"arch default uses parameter-dependent sigma_1^2=omega+(alpha+beta)*b with "
+    f"EWMA backcast b={arch_backcast_val:.7f} (first 75 obs, decay 0.94)"
 )
 arch_backcast_note = (
-    f"arch fit with fixed backcast=sample variance Var(r) = {var_eps:.7f} "
+    f"arch fit uses fixed backcast=sample variance Var(r)={var_eps:.7f} "
     f"(data-only; independent of omega,alpha,beta)"
 )
 with open("results/extra_init_experiments.csv", "w") as f:
@@ -307,46 +307,54 @@ with open("results/extra_init_experiments.csv", "w") as f:
     # Cross-evals: params left blank; NLL/loglik in correct columns only.
     f.write(
         f"my_nll_at_arch_default_params,,,,,{my_nll_at_arch},{-my_nll_at_arch},"
-        f"own NLL evaluated at arch default params; own fixed sigma2_init=Var(r)={var_eps:.7f}\n"
+        f"own NLL at arch default params; own fixed sigma2_init=Var(r)\n"
     )
     f.write(
         f"arch_loglik_at_my_params,,,,,{-arch_ll_at_my},{arch_ll_at_my},"
-        f"arch loglik evaluated at own params via fix(); arch default initialization convention\n"
-    )
-    f.write(
-        f"arch_backcast_value,,,,,,,{arch_default_note}\n"
-    )
-    f.write(
-        f"sample_variance,,,,,,,{own_note}\n"
+        f"arch loglik at own params via fix(); arch default initialization\n"
     )
     f.write(
         f"max_abs_diff_sigma2_arch_convention,,,,,,,"
-        f"max |own sigma2 (arch convention sigma2_0=omega+(alpha+beta)*b) - arch conditional_variance| = {max_diff_arch:.6e}\n"
+        f"max|own sigma2(arch convention omega+(alpha+beta)*b)-arch default conditional_variance|={max_diff_arch:.6e}\n"
     )
     f.write(
         f"max_abs_diff_sigma2_own_fixed_vs_arch_default,,,,,,,"
-        f"max |own sigma2 (fixed sigma2_init=Var(r)) - arch default conditional_variance| = {max_diff_sample:.6e}\n"
+        f"max|own sigma2(fixed Var(r))-arch default conditional_variance|={max_diff_sample:.6e}\n"
     )
     f.write(
         f"max_abs_diff_sigma2_own_fixed_vs_arch_backcast_var,,,,,,,"
-        f"max |own sigma2 (fixed sigma2_init=Var(r)) - arch(backcast=Var(r)) conditional_variance context check| = {max_diff_backcast:.6e}\n"
+        f"max|own sigma2(fixed Var(r))-arch(backcast=Var(r)) conditional_variance|={max_diff_backcast:.6e}\n"
     )
+
+# Save initialization values separately (clean numeric alignment)
+with open("results/init_values.csv", "w") as f:
+    f.write("name,value,type\n")
+    f.write(f"sample_variance,{var_eps},fixed_own_init\n")
+    f.write(f"arch_ewma_backcast,{arch_backcast_val},parameter_dependent_backcast\n")
 
 print("\n" + "=" * 70)
 print("SUMMARY")
 print("=" * 70)
-print("CHECK A: Both own and arch fits show similar recovery behavior on simulated")
-print("         t-GARCH paths. Parameters are biased toward the boundary (alpha+beta~1)")
-print("         due to high true persistence (0.98) and heavy tails (nu=7). Log-likelihoods")
-print("         and parameter estimates agree closely between the two implementations.")
-print("CHECK B: Initialization matters little for long samples (T=4162). Arch's default")
-print("         backcast uses EWMA (decay 0.94, 75 obs); my code uses sample variance.")
-print("         Cross-evaluation shows both likelihood functions agree at each other's")
-print("         parameters (~2e-2 diff from initialization). Variance series match closely")
-print("         when using the same sigma2[0] convention (arch: omega+(a+b)*backcast).")
+print("CHECK A (fixed run): standardized t innovations z_t=standard_t(nu)/sqrt(nu/(nu-2)),")
+print("         demeaned simulated paths before fitting (T=3000, 20 seeds, true omega=0.05,")
+print("         alpha=0.08, beta=0.90, nu=7.0). Both own and arch converged 20/20 with 0")
+print("         boundary hits (alpha+beta<0.999, omega below upper bound, nu in (2.06,499)).")
+print("         Estimates are close to true values (own mean omega~0.0566, alpha~0.0849,")
+print("         beta~0.8930, nu~7.006; arch mean omega~0.0565, alpha~0.0844, beta~0.8935,")
+print("         nu~7.024). This is finite-sample parameter recovery only (not general")
+print("         estimator consistency or forecasting performance).")
+print("CHECK A historical note: an initial pre-fix run (before standardized innovations and")
+print("         the omega upper-bound/SLSQP trap fix) showed boundary/unstable behavior;")
+print("         those results are historical and superseded by the fixed run above.")
+print("CHECK B: Initialization matters little for long samples (T=4162). Own uses fixed")
+print("         sigma2_init=Var(r) (data-only). Arch default uses parameter-dependent")
+print("         sigma_1^2=omega+(alpha+beta)*b with EWMA backcast b (decay 0.94, 75 obs).")
+print("         Cross-evaluation/loglik differences are small (~2e-2) due to init convention;")
+print("         variance series match to machine precision when the same convention is used.")
 print("=" * 70)
 
 print(f"\nTotal runtime: {time.time() - start_time:.2f}s")
 print("\nFiles created:")
 print("  results/extra_recovery_per_seed.csv")
 print("  results/extra_init_experiments.csv")
+print("  results/init_values.csv")
