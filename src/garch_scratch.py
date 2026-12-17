@@ -82,7 +82,14 @@ def fit_garch11_t(eps, sigma2_init=None):
     def objective(x):
         return garch11_t_nll(x, eps, sigma2_init)
 
-    result = minimize(objective, x0, method="SLSQP", bounds=bounds, constraints=constraints)
+    result = minimize(
+        objective,
+        x0,
+        method="SLSQP",
+        bounds=bounds,
+        constraints=constraints,
+        options={"maxiter": 1000, "ftol": 1e-8, "disp": False},
+    )
 
     sigma2_final = None
     if result.success:

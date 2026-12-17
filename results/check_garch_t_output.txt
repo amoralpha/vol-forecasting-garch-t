@@ -1,13 +1,17 @@
 Running check_density...
-  scipy nll: 7928.111875, our nll: 7928.111875, diff: 0.00e+00
+  density check: n=200, seed=0, standard_normal
+  scipy nll: 282.287343, our nll: 282.287343, diff: 0.00e+00
   PASSED
 Running check_gaussian_limit...
-  Gaussian nll: 2856.508481, t (nu=1e5) nll: 2856.506878, diff: 1.60e-03
+  gaussian limit: n=1000, seed=1, standard_normal, nu=1e5
+  Gaussian nll: 1425.351893, t (nu=1e5) nll: 1425.351173, diff: 7.19e-04
   PASSED
 Running check_recovery with 20 seeds...
+  recovery: n=3000, seeds=0..19, demeaned before fit
   True params:    [0.05 0.08 0.9  7.  ]
-  Mean estimates: [0.05665498 0.08494024 0.89296041 7.00763848]
-  Std estimates:  [0.01451735 0.01243736 0.01324296 1.2244974 ]
+  Mean estimates: [0.05663023 0.08486158 0.8930417  7.00618043]
+  Std estimates:  [0.01460708 0.01241453 0.01333199 1.22689866]
   Successful fits: 20/20
+  Boundary hits (alpha+beta>=0.999 or omega>=999 or nu<=2.06 or nu>=499): 0/20
 
 All checks completed.

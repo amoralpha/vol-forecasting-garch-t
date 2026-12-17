@@ -51,17 +51,15 @@ Implementation notes: used `gammaln` to avoid overflow for large $\nu$. Invalid 
 
 ## Tests
 
-- Density check vs `scipy.stats.t.logpdf`: diff $0.00 \times 10^{0}$
-- Gaussian limit ($\nu = 10^5$) vs Gaussian NLL: diff $1.60 \times 10^{-3}$ ($\lt 10^{-2}$)
-- Recovery (20 seeds, $T=3000$, true $\omega=0.05, \alpha=0.08, \beta=0.90, \nu=7$):
-  mean $\omega \approx 0.46$, $\alpha \approx 0.14$, $\beta \approx 0.86$, $\nu \approx 7.48$.
-  True $\alpha+\beta = 0.98$ is near unit root, so estimates push to boundary; $\nu$ is noisiest (tail info from extremes).
+- Density check vs `scipy.stats.t.logpdf` (200 standard-normal draws, seed 0, `sigma2_init=Var(eps)`): diff `0.00e+00` (< `1e-8`).
+- Gaussian limit (`nu = 1e5`, 1000 standard-normal draws, seed 1, `sigma2_init=Var(eps)`) vs Gaussian NLL: diff `7.19e-04` (< `1e-2`).
+- Recovery (20 seeds, `T=3000`, true `omega=0.05, alpha=0.08, beta=0.90, nu=7`; standardized t innovations; demeaned before fit): mean estimates `omega~0.05663`, `alpha~0.08486`, `beta~0.89304`, `nu~7.00618` (20/20 converged, 0 boundary hits; finite-sample parameter recovery only; not consistency or forecasting performance).
 
 ## Nifty fit
 
 $T = 4162$ percent log returns, 2010-01-05 to 2026-12-15, demeaned.
 
-| Param | Scratch | arch |
+| Param | Scratch | arch (default) |
 |---|---:|---:|
 | $\omega$ | 0.020215 | 0.020229 |
 | $\alpha$ | 0.075269 | 0.075278 |
@@ -73,10 +71,14 @@ $\alpha + \beta \approx 0.980$, unconditional variance $\approx 1.01$ (% squared
 
 ## Run
 
+Offline reproduction (uses `data/nifty_returns_snapshot.csv`; no download/network required):
+
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python scripts/make_snapshot.py
 python scripts/check_garch_t.py
 python scripts/fit_nifty.py
+python scripts/extra_checks.py
 ```
+
+Optional (network): regenerate the Nifty snapshot with `python scripts/make_snapshot.py`.

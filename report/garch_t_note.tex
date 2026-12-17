@@ -65,9 +65,9 @@ and then the GARCH recursion sets $\sigma_1^2 = \omega + (\alpha+\beta)\,b$ (for
 
 \textbf{Scaling and mean specification.} Percent log returns $r_t = 100\ln(P_t/P_{t-1})$ are used, then demeaned ($r_t \leftarrow r_t - \bar r$) so the conditional mean is zero and no mean parameters are estimated.
 
-\textbf{Initial variance.} For the empirical fit, the own implementation sets $\sigma_1^2$ to the sample variance $\operatorname{Var}(r) = 1.07884$. The \texttt{arch} package by default uses an EWMA backcast (decay $0.94$, first $75$ observations) giving $b = 1.05535$, and the recursion initializes $\sigma_1^2 = \omega + (\alpha+\beta)\,b$.
+\textbf{Initial variance (fixed vs parameter-dependent).} For the empirical fit, the own implementation uses a fixed initial variance $\sigma_1^2 = \operatorname{Var}(r) = 1.0788397$, computed from the demeaned data only and independent of $(\omega,\alpha,\beta)$. The \texttt{arch} package by default uses a parameter-dependent initialization: EWMA backcast $b = 1.0553524$ (decay $0.94$, first $75$ observations), then $\sigma_1^2 = \omega + (\alpha+\beta)\,b$ inside the recursion.
 
-\textbf{Optimizer, bounds and starting values.} The parameter vector $\theta=(\omega,\alpha,\beta,\nu)$ is estimated by minimizing the t-NLL with \texttt{scipy.optimize.minimize} using SLSQP (\texttt{maxiter=1000}, \texttt{ftol=1e-8}). Bounds are
+\textbf{Optimizer, bounds and starting values.} The parameter vector $\theta=(\omega,\alpha,\beta,\nu)$ is estimated by minimizing the t-NLL with \texttt{scipy.optimize.minimize} using SLSQP with explicit options \texttt{maxiter=1000}, \texttt{ftol=1e-8}, \texttt{disp=False} (and the bounds/inequality constraint below). Bounds are
 \[
 \omega \in \big[10^{-8},\ \min(\max(10\operatorname{Var}(r),10^{-4}),1000)\big],\quad
 \alpha,\beta \ge 0,\quad
@@ -75,15 +75,15 @@ and then the GARCH recursion sets $\sigma_1^2 = \omega + (\alpha+\beta)\,b$ (for
 \]
 with the inequality constraint $1-\alpha-\beta-10^{-6}\ge 0$. Invalid parameters or non-finite/non-positive variances return penalty $10^{10}$. Starting values are $\alpha_0=0.08$, $\beta_0=0.85$, $\omega_0=\operatorname{Var}(r)(1-\alpha_0-\beta_0)$ and $\nu_0=7$.
 
-\textbf{Synthetic tests and \texttt{arch} specification.} The density check compares \texttt{garch11\_t\_nll} with \texttt{scipy.stats.t.logpdf} on $200$ standard-normal draws (seed $0$). The Gaussian limit check uses $\nu=10^5$ on $1000$ standard-normal draws (seed $1$). The recovery test simulates $20$ paths ($T=3000$, seeds $0,\dots,19$) from the true model $(\omega,\alpha,\beta,\nu)=(0.05,0.08,0.90,7.0)$ with standardized innovations $z_t = \operatorname{standard\_t}(\nu) / \sqrt{\nu/(\nu-2)}$. The benchmark uses \texttt{arch\_model(r, mean="Zero", vol="GARCH", p=1, q=1, dist="t", rescale=False)} on the same demeaned returns.
+\textbf{Synthetic tests and \texttt{arch} specification.} The density check compares \texttt{garch11\_t\_nll} with \texttt{scipy.stats.t.logpdf} on $200$ standard-normal draws (seed $0$, \texttt{default\_rng(0).standard\_normal(200)}, \texttt{sigma2\_init=Var(eps)}). The Gaussian limit check uses $\nu=10^5$ on $1000$ standard-normal draws (seed $1$, \texttt{default\_rng(1).standard\_normal(1000)}, \texttt{sigma2\_init=Var(eps)}). The recovery test simulates $20$ paths ($T=3000$, seeds $0,\dots,19$) from the true model $(\omega,\alpha,\beta,\nu)=(0.05,0.08,0.90,7.0)$ with standardized innovations $z_t = \operatorname{standard\_t}(\nu) / \sqrt{\nu/(\nu-2)}$; each simulated path is demeaned before fitting ($r \leftarrow r - \bar r$), matching the empirical fit convention. The benchmark uses \texttt{arch\_model(r, mean="Zero", vol="GARCH", p=1, q=1, dist="t", rescale=False)} on the same demeaned returns.
 
 \section{Results}
 
-The density check matches the independent \texttt{scipy.stats.t.logpdf} reference to machine precision (difference $0.00$). The Gaussian limit check at $\nu=10^5$ differs from the Gaussian GARCH NLL by $1.60\times10^{-3}<10^{-2}$, confirming the theoretical limit.
+The density check matches the independent \texttt{scipy.stats.t.logpdf} reference to machine precision (difference $0.00$). The Gaussian limit check at $\nu=10^5$ differs from the Gaussian GARCH NLL by $7.19\times10^{-4}<10^{-2}$, confirming the theoretical limit.
 
 On the Nifty snapshot (Table~\ref{tab:nifty}), the own implementation and \texttt{arch} agree to four decimal places, with log-likelihoods differing by $0.019$. Persistence is $\hat\alpha+\hat\beta=0.97990<1$, so the process is covariance-stationary; the implied unconditional variance is $\hat\omega/(1-\hat\alpha-\hat\beta)\approx 1.00\ (\%^2)$, giving daily volatility $\approx 1.0\%$ and annualized volatility $\approx 16\%$. The tail estimate $\hat\nu\approx 7.49>4$ implies finite kurtosis $\approx 3 + 6/(7.49-4)\approx 4.72$.
 
-In the 20-seed recovery test with standardized innovations, the own implementation gives mean estimates $\hat\omega=0.05665$, $\hat\alpha=0.08494$, $\hat\beta=0.89296$, $\hat\nu=7.00764$ (medians $0.05567$, $0.08618$, $0.89284$, $6.76636$; standard deviations $0.01452$, $0.01244$, $0.01324$, $1.22450$). The \texttt{arch} package gives mean estimates $\hat\omega=0.05645$, $\hat\alpha=0.08438$, $\hat\beta=0.89350$, $\hat\nu=7.02380$ (medians $0.05594$, $0.08612$, $0.89355$, $6.81448$; standard deviations $0.01475$, $0.01229$, $0.01347$, $1.21972$). Both methods show no boundary hits ($\alpha+\beta < 0.999$, $\omega$ not at upper bound, $\nu$ within $(2.06, 499)$) and all $20$ fits converge.
+In the 20-seed recovery test with standardized innovations and demeaned simulated paths, the own implementation gives mean estimates $\hat\omega=0.05663$, $\hat\alpha=0.08486$, $\hat\beta=0.89304$, $\hat\nu=7.00618$ (medians $0.05567$, $0.08623$, $0.89338$, $6.77445$; standard deviations $0.01461$, $0.01241$, $0.01333$, $1.22690$). The \texttt{arch} package gives mean estimates $\hat\omega=0.05645$, $\hat\alpha=0.08438$, $\hat\beta=0.89350$, $\hat\nu=7.02380$ (medians $0.05594$, $0.08612$, $0.89355$, $6.81447$; standard deviations $0.01475$, $0.01229$, $0.01347$, $1.21972$). Both methods show no boundary hits ($\alpha+\beta < 0.999$, $\omega$ not at upper bound, $\nu$ within $(2.06, 499)$) and all $20$ fits converge. In these 20 finite-sample simulated paths, the estimates were close to the true parameters; this is finite-sample recovery and does not establish general estimator consistency or forecasting performance.
 
 \begin{table}[htbp]
 \centering
@@ -106,25 +106,27 @@ Difference (own $-$ arch default) & $-0.000014$ & $-0.000009$ & $+0.000026$ & $-
 
 \textbf{SLSQP penalty trap.} An initial recovery run returned $\hat\omega\approx 1.3\times10^7$ instead of $0.05$. Overflow in the variance recursion caused the NLL to return the penalty $10^{10}$, after which SLSQP moved to a large-$\omega$ flat region with finite NLL ($\sim2.4\times10^4$) and became trapped. This was fixed by capping the upper bound on $\omega$ at $\min(\max(10\operatorname{Var}(r),10^{-4}),1000)$ and suppressing overflow warnings inside the recursion while still rejecting non-finite variances. After the fix, all three checks passed and no large-$\omega$ escapes occurred.
 
-\textbf{Simulation bug found and fixed.} The original recovery test used unstandardized Student-$t$ innovations ($\operatorname{Var}(z_t) = \nu/(\nu-2) = 1.4$ for $\nu=7$) instead of standardized ones ($\operatorname{Var}(z_t)=1$). This inflated the effective persistence to $(\alpha+\beta)\cdot\operatorname{Var}(z_t) = 0.98 \times 1.4 = 1.372 > 1$, making the simulated process non-stationary and causing the optimizer to pile up near the boundary with $\hat\omega \approx 0.46$. After correcting the simulation to use $z_t = \operatorname{standard\_t}(\nu)/\sqrt{\nu/(\nu-2)}$, the effective persistence is $\alpha+\beta=0.98 < 1$, the process is stationary, and recovery is accurate: $\hat\omega \approx 0.057$ (true $0.05$), $\hat\alpha \approx 0.085$ (true $0.08$), $\hat\beta \approx 0.893$ (true $0.90$), $\hat\nu \approx 7.0$ (true $7.0$).
+\textbf{Simulation bug found and fixed.} The original recovery test used unstandardized Student-$t$ innovations ($\operatorname{Var}(z_t) = \nu/(\nu-2) = 1.4$ for $\nu=7$) instead of standardized ones ($\operatorname{Var}(z_t)=1$). This inflated the effective persistence to $\alpha\,\operatorname{Var}(z_t)+\beta = 1.4\alpha+\beta = 1.4(0.08)+0.90 = 1.012 > 1$, making the simulated process non-stationary and causing the optimizer to pile up near the boundary with $\hat\omega \approx 0.46$. After correcting the simulation to use $z_t = \operatorname{standard\_t}(\nu)/\sqrt{\nu/(\nu-2)}$, the effective persistence is $\alpha+\beta=0.98 < 1$, the process is stationary, and recovery is accurate: $\hat\omega \approx 0.057$ (true $0.05$), $\hat\alpha \approx 0.085$ (true $0.08$), $\hat\beta \approx 0.893$ (true $0.90$), $\hat\nu \approx 7.0$ (true $7.0$).
 
-\textbf{Initialization difference from \texttt{arch}.} The small gaps in Table~\ref{tab:nifty} ($\sim10^{-5}$ in parameters, $0.019$ in log-likelihood) are explained by different initial-variance conventions. \texttt{arch} uses an EWMA backcast ($b=1.05535$) with $\sigma_1^2 = \omega + (\alpha+\beta)b$, while the own implementation uses the sample variance ($\sigma_1^2 = 1.07884$). When the own code is run with \texttt{arch}'s convention ($\sigma_1^2 = \omega + (\alpha+\beta)b$), the conditional variance series matches \texttt{arch} to machine precision ($3.55\times10^{-15}$ max absolute difference) and the log-likelihood difference is exactly $0$. When \texttt{arch} is fitted with \texttt{backcast=sample\_variance}, its parameters and log-likelihood ($-5475.175$) move closer to the own implementation ($-5475.176$). Cross-evaluation at each other's parameters confirms both likelihood functions agree within $2\times10^{-2}$, attributable to the initialization difference.
+\textbf{Initialization difference from \texttt{arch}.} The small gaps in Table~\ref{tab:nifty} ($\sim10^{-5}$ in parameters, $0.019$ in log-likelihood) are explained by different initial-variance conventions. The own implementation uses a fixed initial variance $\sigma_1^2=\operatorname{Var}(r)=1.0788397$ (computed from the demeaned data only, independent of $\omega,\alpha,\beta$). \texttt{arch} default uses a parameter-dependent initialization $\sigma_1^2 = \omega + (\alpha+\beta)b$ with EWMA backcast $b=1.0553524$ (first $75$ observations, decay $0.94$). When the own code is run with \texttt{arch}'s convention ($\sigma_1^2 = \omega + (\alpha+\beta)b$), the conditional variance series matches \texttt{arch} to machine precision ($3.55\times10^{-15}$ max absolute difference) and the log-likelihood difference is exactly $0$. When \texttt{arch} is fitted with \texttt{backcast=sample\_variance}, its parameters and log-likelihood ($-5475.175$) move closer to the own implementation ($-5475.176$). Cross-evaluation at each other's parameters confirms both likelihood functions agree within $2\times10^{-2}$, attributable to the initialization difference.
 
 \section{Reproducibility}
 
 \textbf{Repository.} \url{https://github.com/amoralpha/vol-forecasting-garch-t} \\
 \textbf{Code/results commit.} \texttt{f4cdf8a}
 
-\textbf{Environment.} Python 3.14.4 in \texttt{.venv}; packages: \texttt{arch} 9.0.0, \texttt{scipy} 1.18.1, \texttt{numpy} 2.5.5, \texttt{pandas} 3.1.2, \texttt{yfinance} 1.8.0.
+\textbf{Environment.} Python 3.14.4 in \texttt{.venv}; packages (pinned in \texttt{requirements.txt}): \texttt{numpy==2.5.5}, \texttt{scipy==1.18.1}, \texttt{pandas==3.1.2}, \texttt{matplotlib==3.11.2}, \texttt{yfinance==1.8.0}, \texttt{arch==9.0.0}.
 
-\textbf{Data snapshot.} \texttt{data/nifty\_returns\_snapshot.csv}, $T=4162$, 2010-01-05 to 2026-12-15, column \texttt{r\_pct}.
+\textbf{Data snapshot.} \texttt{data/nifty\_returns\_snapshot.csv}, $T=4162$, 2010-01-05 to 2026-12-15, column \texttt{r\_pct}. The snapshot is included in the repository; fitting/check scripts read it locally and do not require network access.
 
-\textbf{Seeds.} Density check: 0; Gaussian limit check: 1; recovery test: 0--19.
+\textbf{Seeds.} Density check: 0 (200 standard-normal draws); Gaussian limit check: 1 (1000 standard-normal draws, $\nu=10^5$); recovery test: 0--19 (20 paths, $T=3000$, standardized Student-$t$ innovations, demeaned before fit).
 
-\textbf{Commands.} All tests and Table~\ref{tab:nifty} are regenerated by:
+\textbf{Commands.} Offline reproduction (no \texttt{make\_snapshot} required):
 \begin{verbatim}
-python scripts/make_snapshot.py && python scripts/check_garch_t.py && python scripts/fit_nifty.py
+python scripts/check_garch_t.py
+python scripts/fit_nifty.py
 python scripts/extra_checks.py
 \end{verbatim}
+Optional network step to regenerate the snapshot: \texttt{python scripts/make\_snapshot.py}. A plain-text summary of reconciled settings and outputs is written to \texttt{results/revision\_checks.txt}.
 
 \end{document}

@@ -277,19 +277,60 @@ arch_sigma2_backcast = garch11_variance(arch_default_params[:3], eps, sigma2_ini
 max_diff_backcast = np.max(np.abs(arch_sigma2_backcast - arch_cond_var))
 print(f"  Max |my_sigma2(backcast=var_eps) - arch_cond_var|: {max_diff_backcast:.6e}")
 
-# Save B1-B4 compact table
+# Save B1-B4 compact table (clean columns: NLL positive, loglik = -NLL)
+own_note = (
+    f"own fit uses fixed sigma2_init = sample variance Var(r) = {var_eps:.7f} "
+    f"(computed from demeaned data only; independent of omega,alpha,beta)"
+)
+arch_default_note = (
+    f"arch default uses parameter-dependent sigma_1^2 = omega + (alpha+beta)*b with "
+    f"EWMA backcast b = {arch_backcast_val:.7f} (first 75 obs, decay 0.94)"
+)
+arch_backcast_note = (
+    f"arch fit with fixed backcast=sample variance Var(r) = {var_eps:.7f} "
+    f"(data-only; independent of omega,alpha,beta)"
+)
 with open("results/extra_init_experiments.csv", "w") as f:
     f.write("experiment,omega,alpha,beta,nu,NLL,loglik,notes\n")
-    f.write(f"my_fit,{my_params[0]},{my_params[1]},{my_params[2]},{my_params[3]},{my_nll},,sigma2_init=sample_var\n")
-    f.write(f"arch_default,{arch_default_params[0]},{arch_default_params[1]},{arch_default_params[2]},{arch_default_params[3]},{arch_default_nll},{res_default.loglikelihood},default backcast (EWMA)\n")
-    f.write(f"arch_backcast_var,{arch_backcast_params[0]},{arch_backcast_params[1]},{arch_backcast_params[2]},{arch_backcast_params[3]},{arch_backcast_nll},{res_backcast.loglikelihood},backcast=sample_var\n")
-    f.write(f"my_nll_at_arch_params,,,{my_nll_at_arch},{res_default.loglikelihood},cross-eval (sigma2_init=sample_var)\n")
-    f.write(f"arch_ll_at_my_params,,,{arch_ll_at_my},{my_nll},cross-eval (arch fix)\n")
-    f.write(f"arch_backcast_val,{arch_backcast_val},,,,,EWMA backcast used by arch\n")
-    f.write(f"sample_variance,{var_eps},,,,,sample variance used by my fit\n")
-    f.write(f"max_diff_arch_convention,{max_diff_arch},,,,,my sigma2 with arch's sigma2[0] convention\n")
-    f.write(f"max_diff_backcast_var,{max_diff_backcast},,,,,my sigma2 with sigma2[0]=var_eps\n")
-    f.write(f"max_diff_sample_var,{max_diff_sample},,,,,my sigma2 with sigma2[0]=sample_var\n")
+    f.write(
+        f"my_fit,{my_params[0]},{my_params[1]},{my_params[2]},{my_params[3]},"
+        f"{my_nll},{-my_nll},{own_note}\n"
+    )
+    f.write(
+        f"arch_default,{arch_default_params[0]},{arch_default_params[1]},{arch_default_params[2]},{arch_default_params[3]},"
+        f"{arch_default_nll},{res_default.loglikelihood},{arch_default_note}\n"
+    )
+    f.write(
+        f"arch_backcast_var,{arch_backcast_params[0]},{arch_backcast_params[1]},{arch_backcast_params[2]},{arch_backcast_params[3]},"
+        f"{arch_backcast_nll},{res_backcast.loglikelihood},{arch_backcast_note}\n"
+    )
+    # Cross-evals: params left blank; NLL/loglik in correct columns only.
+    f.write(
+        f"my_nll_at_arch_default_params,,,,,{my_nll_at_arch},{-my_nll_at_arch},"
+        f"own NLL evaluated at arch default params; own fixed sigma2_init=Var(r)={var_eps:.7f}\n"
+    )
+    f.write(
+        f"arch_loglik_at_my_params,,,,,{-arch_ll_at_my},{arch_ll_at_my},"
+        f"arch loglik evaluated at own params via fix(); arch default initialization convention\n"
+    )
+    f.write(
+        f"arch_backcast_value,,,,,,,{arch_default_note}\n"
+    )
+    f.write(
+        f"sample_variance,,,,,,,{own_note}\n"
+    )
+    f.write(
+        f"max_abs_diff_sigma2_arch_convention,,,,,,,"
+        f"max |own sigma2 (arch convention sigma2_0=omega+(alpha+beta)*b) - arch conditional_variance| = {max_diff_arch:.6e}\n"
+    )
+    f.write(
+        f"max_abs_diff_sigma2_own_fixed_vs_arch_default,,,,,,,"
+        f"max |own sigma2 (fixed sigma2_init=Var(r)) - arch default conditional_variance| = {max_diff_sample:.6e}\n"
+    )
+    f.write(
+        f"max_abs_diff_sigma2_own_fixed_vs_arch_backcast_var,,,,,,,"
+        f"max |own sigma2 (fixed sigma2_init=Var(r)) - arch(backcast=Var(r)) conditional_variance context check| = {max_diff_backcast:.6e}\n"
+    )
 
 print("\n" + "=" * 70)
 print("SUMMARY")

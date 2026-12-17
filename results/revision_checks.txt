@@ -1,0 +1,35 @@
+Revision reproducibility checks (read-only audit fixes applied; no commit/push)
+Date: 2026-12-17 (local run)
+
+Reconciled settings
+- Optimizer (own fit): scipy.optimize.minimize, method="SLSQP", options={"maxiter": 1000, "ftol": 1e-8, "disp": False}, bounds omega in [1e-8, min(max(10*Var(r),1e-4),1000)], alpha>=0, beta>=0, nu in [2.05,500], inequality constraint 1-alpha-beta-1e-6 >= 0.
+- Starting values (own fit): alpha0=0.08, beta0=0.85, omega0=Var(r)*(1-alpha0-beta0), nu0=7.0.
+- Penalty: 1e10 for invalid/non-finite/non-positive variance/params.
+- Demeaning: Nifty returns are percent log returns demeaned (r <- r - mean(r)) before fitting. Recovery simulated paths are demeaned before fitting (matches extra_checks.py and note).
+- Density check: 200 standard-normal draws, seed=0 via np.random.default_rng(0).standard_normal(200), params (omega,alpha,beta,nu)=(0.05,0.08,0.90,7.0), sigma2_init=Var(eps), compare garch11_t_nll vs -sum(stats.t.logpdf(eps/sqrt(s2)*c, nu)+log(c)-0.5*log(s2)), c=sqrt(nu/(nu-2)).
+- Gaussian limit check: 1000 standard-normal draws, seed=1 via np.random.default_rng(1).standard_normal(1000), params (omega,alpha,beta)=(0.05,0.08,0.90), nu=1e5, sigma2_init=Var(eps), compare garch11_nll vs garch11_t_nll.
+- Recovery test: 20 paths, T=3000, seeds 0..19, true (omega,alpha,beta,nu)=(0.05,0.08,0.90,7.0), standardized t innovations z_t=standard_t(nu)/sqrt(nu/(nu-2)), demeaned before fit.
+- Nifty data: data/nifty_returns_snapshot.csv (T=4162, 2010-01-05 to 2026-12-15, column r_pct), local snapshot; no network required for checks/fits.
+- Initialization (explicit): own fit uses fixed sigma2_init = sample variance Var(r) = 1.0788397077611593 (computed from demeaned data only; independent of omega,alpha,beta). arch default uses parameter-dependent sigma_1^2 = omega + (alpha+beta)*b with EWMA backcast b = 1.0553524485908747 (first 75 observations, decay 0.94).
+
+Pinned versions (requirements.txt / .venv)
+- numpy==2.5.5
+- scipy==1.18.1
+- pandas==3.1.2
+- matplotlib==3.11.2
+- yfinance==1.8.0
+- arch==9.0.0
+
+Outputs (actual run)
+- Density check: n=200, seed=0, standard_normal; scipy nll=282.287343, our nll=282.287343, diff=0.00e+00 (PASS, <1e-8).
+- Gaussian limit: n=1000, seed=1, standard_normal, nu=1e5; Gaussian nll=1425.351893, t nll=1425.351173, diff=7.19e-04 (PASS, <1e-2).
+- Recovery (20/20 successful, demeaned before fit): true [0.05,0.08,0.90,7.0]; mean [0.05663023,0.08486158,0.8930417,7.00618043]; std [0.01460708,0.01241453,0.01333199,1.22689866]; boundary hits (alpha+beta>=0.999 or omega>=999 or nu<=2.06 or nu>=499)=0/20.
+- Nifty fit (T=4162, 2010-01-05..2026-12-15, demeaned): own [omega,alpha,beta,nu]=[0.02021546,0.07526900,0.90463437,7.48662749], NLL=5475.176188553036, success=True, alpha+beta=0.97990337 < 1, nu=7.48662749 > 2. arch default [0.020229,0.075278,0.904608,7.487074], loglik=-5475.15691586263 (NLL=5475.15691586263), converged.
+
+Explicit note
+- Recovery results are finite-sample parameter recovery only (20 simulated paths, T=3000). They do not establish general estimator consistency or forecasting performance.
+
+Offline commands used
+- python scripts/check_garch_t.py
+- python scripts/fit_nifty.py
+- python scripts/extra_checks.py
