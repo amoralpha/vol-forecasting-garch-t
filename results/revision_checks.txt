@@ -1,4 +1,4 @@
-Revision reproducibility checks (applied in code/results commit bcf6700)
+Revision reproducibility checks (applied in code/results commit 554c120)
 Date: 2026-12-17
 
 Reconciled settings

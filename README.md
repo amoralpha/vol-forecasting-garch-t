@@ -38,7 +38,7 @@ Constraints:
 - $\nu > 2$ (finite variance, needed for standardization)
 - $\nu > 4$ gives finite kurtosis $3 + 6/(\nu-4)$. As $\nu \to \infty$, standardized $t \to N(0,1)$.
 
-Initial variance: sample variance used. Effect decays like $\beta^{t-1}$, so small for long samples.
+Initial variance: own fit uses fixed sample variance `Var(r) = 1.0788397` (data-only, independent of omega/alpha/beta); `arch` default uses parameter-dependent `sigma_1^2 = omega + (alpha+beta)*b` with EWMA backcast `b = 1.0553524` (first 75 obs, decay 0.94; see `results/init_values.csv`). Effect decays like $\beta^{t-1}$, so small for long samples.
 
 ## Code
 
@@ -46,6 +46,7 @@ Initial variance: sample variance used. Effect decays like $\beta^{t-1}$, so sma
 - `scripts/make_snapshot.py`: downloads `^NSEI`, saves `data/nifty_returns_snapshot.csv`
 - `scripts/check_garch_t.py`: density, Gaussian limit, recovery checks
 - `scripts/fit_nifty.py`: fits scratch model and compares with `arch`
+- `scripts/extra_checks.py`: initialization and recovery cross-checks (own vs arch)
 
 Implementation notes: used `gammaln` to avoid overflow for large $\nu$. Invalid params/variance return penalty `1e10`. Capped $\omega$ upper bound so SLSQP doesn't escape into penalty region.
 
@@ -71,9 +72,11 @@ $\alpha + \beta \approx 0.980$, unconditional variance $\approx 1.01$ (% squared
 
 ## Run
 
-Offline reproduction (uses `data/nifty_returns_snapshot.csv`; no download/network required):
+Offline reproduction from the pushed commit (uses `data/nifty_returns_snapshot.csv`; no download/network required):
 
 ```bash
+git clone https://github.com/amoralpha/vol-forecasting-garch-t && cd vol-forecasting-garch-t
+git checkout 554c12049f43eef4c5ce4f27826d88280a46c809
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/check_garch_t.py

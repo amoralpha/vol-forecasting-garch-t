@@ -95,10 +95,10 @@ In the 20-seed recovery test (standardized innovations, demeaned paths) the own 
 
 \section{Reproducibility}
 
-\textbf{Repository and commit.} \url{https://github.com/amoralpha/vol-forecasting-garch-t}; code and results commit \texttt{bcf6700}. \textbf{Environment.} Python 3.14.4; pinned in \texttt{requirements.txt}: numpy 2.5.5, scipy 1.18.1, pandas 3.1.2, matplotlib 3.11.2, yfinance 1.8.0, arch 9.0.0. \textbf{Data.} \texttt{data/nifty\_returns\_snapshot.csv} is committed ($T=4162$, 2010-01-05 to 2026-12-15, column \texttt{r\_pct}); the scripts below read it locally and need no network access to data. \textbf{Seeds.} Density check 0; Gaussian limit 1; recovery 0--19. \textbf{Record of checks.} \texttt{results/revision\_checks.txt}. \textbf{Commands} (\texttt{make\_snapshot.py} is not needed: it re-downloads and would change the data):
+\textbf{Repository and commit.} \url{https://github.com/amoralpha/vol-forecasting-garch-t}; code and results commit \texttt{554c120}. \textbf{Environment.} Python 3.14.4; pinned in \texttt{requirements.txt}: numpy 2.5.5, scipy 1.18.1, pandas 3.1.2, matplotlib 3.11.2, yfinance 1.8.0, arch 9.0.0. \textbf{Data.} \texttt{data/nifty\_returns\_snapshot.csv} is committed ($T=4162$, 2010-01-05 to 2026-12-15, column \texttt{r\_pct}); the scripts below read it locally and need no network access to data. \textbf{Seeds.} Density check 0; Gaussian limit 1; recovery 0--19. \textbf{Record of checks.} \texttt{results/revision\_checks.txt}. \textbf{Commands} (\texttt{make\_snapshot.py} is not needed: it re-downloads and would change the data):
 {\footnotesize\begin{verbatim}
 git clone https://github.com/amoralpha/vol-forecasting-garch-t && cd vol-forecasting-garch-t
-git checkout bcf6700
+git checkout 554c12049f43eef4c5ce4f27826d88280a46c809
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/check_garch_t.py
