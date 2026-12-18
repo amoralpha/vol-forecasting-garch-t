@@ -1,7 +1,10 @@
+import argparse
+import csv
 import sys
 import time
-import numpy as np
 from pathlib import Path
+
+import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -13,6 +16,10 @@ try:
 except ImportError:
     HAS_ARCH = False
     print("arch package not available, skipping arch comparison")
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--only-init", action="store_true")
+args = parser.parse_args()
 
 start_time = time.time()
 
@@ -30,127 +37,125 @@ def simulate_t_garch(omega, alpha, beta, nu, n, seed):
     return eps
 
 
-print("=" * 70)
-print("CHECK A: Recovery test - own fit vs arch on same simulated paths")
-print("=" * 70)
+if not args.only_init:
+    print("=" * 70)
+    print("CHECK A: Recovery test - own fit vs arch on same simulated paths")
+    print("=" * 70)
 
-true_params = np.array([0.05, 0.08, 0.90, 7.0])
-n = 3000
-nseeds = 20
+    true_params = np.array([0.05, 0.08, 0.90, 7.0])
+    n = 3000
+    nseeds = 20
 
-results_a = []
+    results_a = []
 
-for seed in range(nseeds):
-    eps = simulate_t_garch(*true_params, n, seed)
-    eps = eps - np.mean(eps)
-    
-    # own fit
-    t0 = time.time()
-    own_result = fit_garch11_t(eps)
-    own_time = time.time() - t0
-    own_params = own_result["params"]
-    own_nll = own_result["nll"]
-    own_success = own_result["success"]
-    own_ab = own_params[1] + own_params[2]
-    
-    # arch fit
-    if HAS_ARCH:
+    for seed in range(nseeds):
+        eps = simulate_t_garch(*true_params, n, seed)
+        eps = eps - np.mean(eps)
+
+        # own fit
         t0 = time.time()
-        am = arch_model(eps, mean="Zero", vol="GARCH", p=1, q=1, dist="t", rescale=False)
-        arch_result = am.fit(update_freq=0, show_warning=False)
-        arch_time = time.time() - t0
-        arch_params = arch_result.params.values
-        arch_nll = -arch_result.loglikelihood
-        arch_success = arch_result.convergence_flag == 0
-        arch_ab = arch_params[1] + arch_params[2]
-    else:
-        arch_params = [np.nan] * 4
-        arch_nll = np.nan
-        arch_time = np.nan
-        arch_success = False
-        arch_ab = np.nan
-    
-    ll_diff = own_nll - arch_nll if HAS_ARCH else np.nan
-    
-    param_diff = np.max(np.abs(own_params - arch_params)) if HAS_ARCH else np.nan
-    diff_flag = param_diff > 1e-3 if HAS_ARCH else False
-    
-    results_a.append({
-        "seed": seed,
-        "own_omega": own_params[0], "own_alpha": own_params[1], "own_beta": own_params[2], "own_nu": own_params[3],
-        "own_nll": own_nll, "own_ab": own_ab, "own_time": own_time, "own_success": own_success,
-        "arch_omega": arch_params[0], "arch_alpha": arch_params[1], "arch_beta": arch_params[2], "arch_nu": arch_params[3],
-        "arch_nll": arch_nll, "arch_ab": arch_ab, "arch_time": arch_time, "arch_success": arch_success,
-        "ll_diff": ll_diff, "param_diff": param_diff, "diff_flag": diff_flag
-    })
-    
-    print(f"  Seed {seed:2d}: own_ab={own_ab:.6f} arch_ab={arch_ab:.6f} ll_diff={ll_diff:.6e} diff_flag={diff_flag}")
+        own_result = fit_garch11_t(eps)
+        own_time = time.time() - t0
+        own_params = own_result["params"]
+        own_nll = own_result["nll"]
+        own_success = own_result["success"]
+        own_ab = own_params[1] + own_params[2]
 
-# Save per-seed table
-with open("results/extra_recovery_per_seed.csv", "w") as f:
-    f.write("seed,own_omega,own_alpha,own_beta,own_nu,own_nll,own_ab,own_time,own_success,")
-    f.write("arch_omega,arch_alpha,arch_beta,arch_nu,arch_nll,arch_ab,arch_time,arch_success,ll_diff,param_diff,diff_flag\n")
-    for r in results_a:
-        f.write(f"{r['seed']},")
-        f.write(f"{r['own_omega']},{r['own_alpha']},{r['own_beta']},{r['own_nu']},{r['own_nll']},{r['own_ab']},{r['own_time']},{r['own_success']},")
-        f.write(f"{r['arch_omega']},{r['arch_alpha']},{r['arch_beta']},{r['arch_nu']},{r['arch_nll']},{r['arch_ab']},{r['arch_time']},{r['arch_success']},")
-        f.write(f"{r['ll_diff']},{r['param_diff']},{r['diff_flag']}\n")
+        # arch fit
+        if HAS_ARCH:
+            t0 = time.time()
+            am = arch_model(eps, mean="Zero", vol="GARCH", p=1, q=1, dist="t", rescale=False)
+            arch_result = am.fit(update_freq=0, show_warning=False)
+            arch_time = time.time() - t0
+            arch_params = arch_result.params.values
+            arch_nll = -arch_result.loglikelihood
+            arch_success = arch_result.convergence_flag == 0
+            arch_ab = arch_params[1] + arch_params[2]
+        else:
+            arch_params = [np.nan] * 4
+            arch_nll = np.nan
+            arch_time = np.nan
+            arch_success = False
+            arch_ab = np.nan
 
-print("\n--- Summary: Own fit ---")
-own_omegas = [r["own_omega"] for r in results_a]
-own_alphas = [r["own_alpha"] for r in results_a]
-own_betas = [r["own_beta"] for r in results_a]
-own_nus = [r["own_nu"] for r in results_a]
-own_abs = [r["own_ab"] for r in results_a]
-own_nlls = [r["own_nll"] for r in results_a]
-own_times = [r["own_time"] for r in results_a]
-own_successes = [r["own_success"] for r in results_a]
+        ll_diff = own_nll - arch_nll if HAS_ARCH else np.nan
 
-for name, vals in [("omega", own_omegas), ("alpha", own_alphas), ("beta", own_betas), ("nu", own_nus), ("alpha+beta", own_abs)]:
-    arr = np.array(vals)
-    print(f"  {name:10s}: mean={np.mean(arr):.6e} median={np.median(arr):.6e} std={np.std(arr):.6e} IQR={np.percentile(arr,75)-np.percentile(arr,25):.6e}")
+        param_diff = np.max(np.abs(own_params - arch_params)) if HAS_ARCH else np.nan
+        diff_flag = param_diff > 1e-3 if HAS_ARCH else False
 
-print(f"  nll:       mean={np.mean(own_nlls):.6e} median={np.median(own_nlls):.6e} std={np.std(own_nlls):.6e}")
-print(f"  time:      mean={np.mean(own_times):.6f}s")
-print(f"  converged: {sum(own_successes)}/{nseeds}")
+        results_a.append({
+            "seed": seed,
+            "own_omega": own_params[0], "own_alpha": own_params[1], "own_beta": own_params[2], "own_nu": own_params[3],
+            "own_nll": own_nll, "own_ab": own_ab, "own_time": own_time, "own_success": own_success,
+            "arch_omega": arch_params[0], "arch_alpha": arch_params[1], "arch_beta": arch_params[2], "arch_nu": arch_params[3],
+            "arch_nll": arch_nll, "arch_ab": arch_ab, "arch_time": arch_time, "arch_success": arch_success,
+            "ll_diff": ll_diff, "param_diff": param_diff, "diff_flag": diff_flag
+        })
 
-own_ab_boundary = sum(1 for x in own_abs if x >= 0.999)
-own_omega_bound = sum(1 for x in own_omegas if x >= 999.0)
-own_nu_low = sum(1 for x in own_nus if x <= 2.06)
-own_nu_high = sum(1 for x in own_nus if x >= 499.0)
-own_nonconv = sum(1 for x in own_successes if not x)
-print(f"  boundary:  ab>=0.999={own_ab_boundary} omega@upper={own_omega_bound} nu<=2.06={own_nu_low} nu>=499={own_nu_high} nonconverged={own_nonconv}")
+        print(f"  Seed {seed:2d}: own_ab={own_ab:.6f} arch_ab={arch_ab:.6f} ll_diff={ll_diff:.6e} diff_flag={diff_flag}")
 
-if HAS_ARCH:
-    print("\n--- Summary: Arch fit ---")
-    arch_omegas = [r["arch_omega"] for r in results_a]
-    arch_alphas = [r["arch_alpha"] for r in results_a]
-    arch_betas = [r["arch_beta"] for r in results_a]
-    arch_nus = [r["arch_nu"] for r in results_a]
-    arch_abs = [r["arch_ab"] for r in results_a]
-    arch_nlls = [r["arch_nll"] for r in results_a]
-    arch_times = [r["arch_time"] for r in results_a]
-    arch_successes = [r["arch_success"] for r in results_a]
-    
-    for name, vals in [("omega", arch_omegas), ("alpha", arch_alphas), ("beta", arch_betas), ("nu", arch_nus), ("alpha+beta", arch_abs)]:
+    # Save per-seed table
+    with open("results/extra_recovery_per_seed.csv", "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["seed","own_omega","own_alpha","own_beta","own_nu","own_nll","own_ab","own_time","own_success","arch_omega","arch_alpha","arch_beta","arch_nu","arch_nll","arch_ab","arch_time","arch_success","ll_diff","param_diff","diff_flag"])
+        for r in results_a:
+            writer.writerow([r["seed"], r["own_omega"], r["own_alpha"], r["own_beta"], r["own_nu"], r["own_nll"], r["own_ab"], r["own_time"], r["own_success"], r["arch_omega"], r["arch_alpha"], r["arch_beta"], r["arch_nu"], r["arch_nll"], r["arch_ab"], r["arch_time"], r["arch_success"], r["ll_diff"], r["param_diff"], r["diff_flag"]])
+
+    print("\n--- Summary: Own fit ---")
+    own_omegas = [r["own_omega"] for r in results_a]
+    own_alphas = [r["own_alpha"] for r in results_a]
+    own_betas = [r["own_beta"] for r in results_a]
+    own_nus = [r["own_nu"] for r in results_a]
+    own_abs = [r["own_ab"] for r in results_a]
+    own_nlls = [r["own_nll"] for r in results_a]
+    own_times = [r["own_time"] for r in results_a]
+    own_successes = [r["own_success"] for r in results_a]
+
+    for name, vals in [("omega", own_omegas), ("alpha", own_alphas), ("beta", own_betas), ("nu", own_nus), ("alpha+beta", own_abs)]:
         arr = np.array(vals)
         print(f"  {name:10s}: mean={np.mean(arr):.6e} median={np.median(arr):.6e} std={np.std(arr):.6e} IQR={np.percentile(arr,75)-np.percentile(arr,25):.6e}")
-    
-    print(f"  nll:       mean={np.mean(arch_nlls):.6e} median={np.median(arch_nlls):.6e} std={np.std(arch_nlls):.6e}")
-    print(f"  time:      mean={np.mean(arch_times):.6f}s")
-    print(f"  converged: {sum(arch_successes)}/{nseeds}")
-    
-    arch_ab_boundary = sum(1 for x in arch_abs if x >= 0.999)
-    arch_omega_bound = sum(1 for x in arch_omegas if x >= 999.0)
-    arch_nu_low = sum(1 for x in arch_nus if x <= 2.06)
-    arch_nu_high = sum(1 for x in arch_nus if x >= 499.0)
-    arch_nonconv = sum(1 for x in arch_successes if not x)
-    print(f"  boundary:  ab>=0.999={arch_ab_boundary} omega@upper={arch_omega_bound} nu<=2.06={arch_nu_low} nu>=499={arch_nu_high} nonconverged={arch_nonconv}")
-    
-    print("\n--- Per-seed log-likelihood differences (own - arch) ---")
-    for r in results_a:
-        flag = " ***" if r["diff_flag"] else ""
-        print(f"  Seed {r['seed']:2d}: ll_diff={r['ll_diff']:.6e} param_diff={r['param_diff']:.6e}{flag}")
+
+    print(f"  nll:       mean={np.mean(own_nlls):.6e} median={np.median(own_nlls):.6e} std={np.std(own_nlls):.6e}")
+    print(f"  time:      mean={np.mean(own_times):.6f}s")
+    print(f"  converged: {sum(own_successes)}/{nseeds}")
+
+    own_ab_boundary = sum(1 for x in own_abs if x >= 0.999)
+    own_omega_bound = sum(1 for x in own_omegas if x >= 999.0)
+    own_nu_low = sum(1 for x in own_nus if x <= 2.06)
+    own_nu_high = sum(1 for x in own_nus if x >= 499.0)
+    own_nonconv = sum(1 for x in own_successes if not x)
+    print(f"  boundary:  ab>=0.999={own_ab_boundary} omega@upper={own_omega_bound} nu<=2.06={own_nu_low} nu>=499={own_nu_high} nonconverged={own_nonconv}")
+
+    if HAS_ARCH:
+        print("\n--- Summary: Arch fit ---")
+        arch_omegas = [r["arch_omega"] for r in results_a]
+        arch_alphas = [r["arch_alpha"] for r in results_a]
+        arch_betas = [r["arch_beta"] for r in results_a]
+        arch_nus = [r["arch_nu"] for r in results_a]
+        arch_abs = [r["arch_ab"] for r in results_a]
+        arch_nlls = [r["arch_nll"] for r in results_a]
+        arch_times = [r["arch_time"] for r in results_a]
+        arch_successes = [r["arch_success"] for r in results_a]
+
+        for name, vals in [("omega", arch_omegas), ("alpha", arch_alphas), ("beta", arch_betas), ("nu", arch_nus), ("alpha+beta", arch_abs)]:
+            arr = np.array(vals)
+            print(f"  {name:10s}: mean={np.mean(arr):.6e} median={np.median(arr):.6e} std={np.std(arr):.6e} IQR={np.percentile(arr,75)-np.percentile(arr,25):.6e}")
+
+        print(f"  nll:       mean={np.mean(arch_nlls):.6e} median={np.median(arch_nlls):.6e} std={np.std(arch_nlls):.6e}")
+        print(f"  time:      mean={np.mean(arch_times):.6f}s")
+        print(f"  converged: {sum(arch_successes)}/{nseeds}")
+
+        arch_ab_boundary = sum(1 for x in arch_abs if x >= 0.999)
+        arch_omega_bound = sum(1 for x in arch_omegas if x >= 999.0)
+        arch_nu_low = sum(1 for x in arch_nus if x <= 2.06)
+        arch_nu_high = sum(1 for x in arch_nus if x >= 499.0)
+        arch_nonconv = sum(1 for x in arch_successes if not x)
+        print(f"  boundary:  ab>=0.999={arch_ab_boundary} omega@upper={arch_omega_bound} nu<=2.06={arch_nu_low} nu>=499={arch_nu_high} nonconverged={arch_nonconv}")
+
+        print("\n--- Per-seed log-likelihood differences (own - arch) ---")
+        for r in results_a:
+            flag = " ***" if r["diff_flag"] else ""
+            print(f"  Seed {r['seed']:2d}: ll_diff={r['ll_diff']:.6e} param_diff={r['param_diff']:.6e}{flag}")
 
 print("\n" + "=" * 70)
 print("CHECK B: Initialization experiments on Nifty snapshot")
@@ -290,62 +295,44 @@ arch_backcast_note = (
     f"arch fit uses fixed backcast=sample variance Var(r)={var_eps:.7f} "
     f"(data-only; independent of omega,alpha,beta)"
 )
-with open("results/extra_init_experiments.csv", "w") as f:
-    f.write("experiment,omega,alpha,beta,nu,NLL,loglik,notes\n")
-    f.write(
-        f"my_fit,{my_params[0]},{my_params[1]},{my_params[2]},{my_params[3]},"
-        f"{my_nll},{-my_nll},{own_note}\n"
-    )
-    f.write(
-        f"arch_default,{arch_default_params[0]},{arch_default_params[1]},{arch_default_params[2]},{arch_default_params[3]},"
-        f"{arch_default_nll},{res_default.loglikelihood},{arch_default_note}\n"
-    )
-    f.write(
-        f"arch_backcast_var,{arch_backcast_params[0]},{arch_backcast_params[1]},{arch_backcast_params[2]},{arch_backcast_params[3]},"
-        f"{arch_backcast_nll},{res_backcast.loglikelihood},{arch_backcast_note}\n"
-    )
-    # Cross-evals: params left blank; NLL/loglik in correct columns only.
-    f.write(
-        f"my_nll_at_arch_default_params,,,,,{my_nll_at_arch},{-my_nll_at_arch},"
-        f"own NLL at arch default params; own fixed sigma2_init=Var(r)\n"
-    )
-    f.write(
-        f"arch_loglik_at_my_params,,,,,{-arch_ll_at_my},{arch_ll_at_my},"
-        f"arch loglik at own params via fix(); arch default initialization\n"
-    )
-    f.write(
-        f"max_abs_diff_sigma2_arch_convention,,,,,,,"
-        f"max|own sigma2(arch convention omega+(alpha+beta)*b)-arch default conditional_variance|={max_diff_arch:.6e}\n"
-    )
-    f.write(
-        f"max_abs_diff_sigma2_own_fixed_vs_arch_default,,,,,,,"
-        f"max|own sigma2(fixed Var(r))-arch default conditional_variance|={max_diff_sample:.6e}\n"
-    )
-    f.write(
-        f"max_abs_diff_sigma2_own_fixed_vs_arch_backcast_var,,,,,,,"
-        f"max|own sigma2(fixed Var(r))-arch(backcast=Var(r)) conditional_variance|={max_diff_backcast:.6e}\n"
-    )
+init_rows = [
+    ["experiment", "omega", "alpha", "beta", "nu", "NLL", "loglik", "notes"],
+    ["my_fit", my_params[0], my_params[1], my_params[2], my_params[3], my_nll, -my_nll, own_note],
+    ["arch_default", arch_default_params[0], arch_default_params[1], arch_default_params[2], arch_default_params[3], arch_default_nll, res_default.loglikelihood, arch_default_note],
+    ["arch_backcast_var", arch_backcast_params[0], arch_backcast_params[1], arch_backcast_params[2], arch_backcast_params[3], arch_backcast_nll, res_backcast.loglikelihood, arch_backcast_note],
+    ["my_nll_at_arch_default_params", "", "", "", "", my_nll_at_arch, -my_nll_at_arch, "own NLL at arch default params; own fixed sigma2_init=Var(r)"],
+    ["arch_loglik_at_my_params", "", "", "", "", -arch_ll_at_my, arch_ll_at_my, "arch loglik at own params via fix(); arch default initialization"],
+    ["max_abs_diff_sigma2_arch_convention", "", "", "", "", "", "", f"max|own sigma2(arch convention omega+(alpha+beta)*b)-arch default conditional_variance|={max_diff_arch:.6e}"],
+    ["max_abs_diff_sigma2_own_fixed_vs_arch_default", "", "", "", "", "", "", f"max|own sigma2(fixed Var(r))-arch default conditional_variance|={max_diff_sample:.6e}"],
+    ["max_abs_diff_sigma2_own_fixed_vs_arch_backcast_var", "", "", "", "", "", "", f"max|own sigma2(fixed Var(r))-arch(backcast=Var(r)) conditional_variance|={max_diff_backcast:.6e}"],
+]
+with open("results/extra_init_experiments.csv", "w", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerows(init_rows)
 
 # Save initialization values separately (clean numeric alignment)
-with open("results/init_values.csv", "w") as f:
-    f.write("name,value,type\n")
-    f.write(f"sample_variance,{var_eps},fixed_own_init\n")
-    f.write(f"arch_ewma_backcast,{arch_backcast_val},parameter_dependent_backcast\n")
+if not args.only_init:
+    with open("results/init_values.csv", "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["name", "value", "type"])
+        writer.writerow(["sample_variance", var_eps, "fixed_own_init"])
+        writer.writerow(["arch_ewma_backcast", arch_backcast_val, "parameter_dependent_backcast"])
 
 print("\n" + "=" * 70)
 print("SUMMARY")
 print("=" * 70)
-print("CHECK A (fixed run): standardized t innovations z_t=standard_t(nu)/sqrt(nu/(nu-2)),")
-print("         demeaned simulated paths before fitting (T=3000, 20 seeds, true omega=0.05,")
-print("         alpha=0.08, beta=0.90, nu=7.0). Both own and arch converged 20/20 with 0")
-print("         boundary hits (alpha+beta<0.999, omega below upper bound, nu in (2.06,499)).")
-print("         Estimates are close to true values (own mean omega~0.0566, alpha~0.0849,")
-print("         beta~0.8930, nu~7.006; arch mean omega~0.0565, alpha~0.0844, beta~0.8935,")
-print("         nu~7.024). This is finite-sample parameter recovery only (not general")
-print("         estimator consistency or forecasting performance).")
-print("CHECK A historical note: an initial pre-fix run (before standardized innovations and")
-print("         the omega upper-bound/SLSQP trap fix) showed boundary/unstable behavior;")
-print("         those results are historical and superseded by the fixed run above.")
+if not args.only_init:
+    print("CHECK A (fixed run): standardized t innovations z_t=standard_t(nu)/sqrt(nu/(nu-2)),")
+    print("         demeaned simulated paths before fitting (T=3000, 20 seeds, true omega=0.05,")
+    print("         alpha=0.08, beta=0.90, nu=7.0). Both own and arch converged 20/20 with 0")
+    print("         boundary hits (alpha+beta<0.999, omega below upper bound, nu in (2.06,499)).")
+    print("         Estimates are close to true values (own mean omega~0.0566, alpha~0.0849,")
+    print("         beta~0.8930, nu~7.006; arch mean omega~0.0565, alpha~0.0844, beta~0.8935,")
+    print("         nu~7.024). This is finite-sample parameter recovery only (not general")
+    print("         estimator consistency or forecasting performance).")
+    print("CHECK A historical note: an initial pre-fix run (before standardized innovations and")
+    print("         the omega upper-bound/SLSQP trap fix) showed boundary/unstable behavior;")
+    print("         those results are historical and superseded by the fixed run above.")
 print("CHECK B: Initialization matters little for long samples (T=4162). Own uses fixed")
 print("         sigma2_init=Var(r) (data-only). Arch default uses parameter-dependent")
 print("         sigma_1^2=omega+(alpha+beta)*b with EWMA backcast b (decay 0.94, 75 obs).")
@@ -355,6 +342,8 @@ print("=" * 70)
 
 print(f"\nTotal runtime: {time.time() - start_time:.2f}s")
 print("\nFiles created:")
-print("  results/extra_recovery_per_seed.csv")
+if not args.only_init:
+    print("  results/extra_recovery_per_seed.csv")
 print("  results/extra_init_experiments.csv")
-print("  results/init_values.csv")
+if not args.only_init:
+    print("  results/init_values.csv")

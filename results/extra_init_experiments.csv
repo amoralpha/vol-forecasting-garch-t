@@ -1,7 +1,7 @@
 experiment,omega,alpha,beta,nu,NLL,loglik,notes
-my_fit,0.02021546293027748,0.07526900133471622,0.9046343697678169,7.486627492411968,5475.176188553036,-5475.176188553036,own fit uses fixed sigma2_init=sample variance Var(r)=1.0788397 (demeaned data only; independent of omega,alpha,beta)
-arch_default,0.020228646382352885,0.07527806630151126,0.9046076426702231,7.487074118989318,5475.15691586263,-5475.15691586263,arch default uses parameter-dependent sigma_1^2=omega+(alpha+beta)*b with EWMA backcast b=1.0553524 (first 75 obs, decay 0.94)
-arch_backcast_var,0.02022001817349385,0.07525923956162937,0.904631137427931,7.487593258428452,5475.175023575539,-5475.175023575539,arch fit uses fixed backcast=sample variance Var(r)=1.0788397 (data-only; independent of omega,alpha,beta)
+my_fit,0.02021546293027748,0.07526900133471622,0.9046343697678169,7.486627492411968,5475.176188553036,-5475.176188553036,"own fit uses fixed sigma2_init=sample variance Var(r)=1.0788397 (demeaned data only; independent of omega,alpha,beta)"
+arch_default,0.020228646382352885,0.07527806630151126,0.9046076426702231,7.487074118989318,5475.15691586263,-5475.15691586263,"arch default uses parameter-dependent sigma_1^2=omega+(alpha+beta)*b with EWMA backcast b=1.0553524 (first 75 obs, decay 0.94)"
+arch_backcast_var,0.02022001817349385,0.07525923956162937,0.904631137427931,7.487593258428452,5475.175023575539,-5475.175023575539,"arch fit uses fixed backcast=sample variance Var(r)=1.0788397 (data-only; independent of omega,alpha,beta)"
 my_nll_at_arch_default_params,,,,,5475.176193446816,-5475.176193446816,own NLL at arch default params; own fixed sigma2_init=Var(r)
 arch_loglik_at_my_params,,,,,5475.156920172387,-5475.156920172387,arch loglik at own params via fix(); arch default initialization
 max_abs_diff_sigma2_arch_convention,,,,,,,max|own sigma2(arch convention omega+(alpha+beta)*b)-arch default conditional_variance|=3.552714e-15
